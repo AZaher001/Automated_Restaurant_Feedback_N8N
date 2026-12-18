@@ -1,0 +1,483 @@
+{
+  "name": "Automated Restaurant Feedback & AI Triage System",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "restaurant-survey",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "webhook-node-id",
+      "name": "Webhook",
+      "webhookId": "REPLACE_WITH_WEBHOOK_ID"
+    },
+    {
+      "parameters": {
+        "fromEmail": "noreply@example.com",
+        "toEmail": "={{ $json.Email }}",
+        "subject": "Thank You for Sharing Your Feedback!",
+        "html": "=\n<!DOCTYPE html>\n<html>\n<head>\n<meta charset=\"UTF-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n<title>Thank You</title>\n</head>\n\n<body style=\"margin:0;padding:0;background-color:#F4F5F0;font-family:Arial,Helvetica,sans-serif;\">\n\n<table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\"\nstyle=\"background-color:#F4F5F0;padding:35px 15px;\">\n\n<tr>\n<td align=\"center\">\n\n<table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\"\nstyle=\"max-width:600px;background:#FFFFFF;border-radius:16px;overflow:hidden;\">\n\n<!-- HEADER -->\n<tr>\n<td align=\"center\"\nstyle=\"background:#17382F;padding:40px 25px;\">\n\n<div style=\"color:#DDBB7B;font-size:12px;font-weight:bold;letter-spacing:3px;\">\nRESTAURANT EXPERIENCE\n</div>\n\n<h1 style=\"color:#FFFFFF;font-size:30px;margin:25px 0 8px;\">\nThank You!\n</h1>\n\n<p style=\"color:#DDBB7B;font-size:18px;margin:0;\">\nشكراً لك!\n</p>\n\n</td>\n</tr>\n\n<!-- CONTENT -->\n<tr>\n<td style=\"padding:40px 35px 25px;\">\n\n<p style=\"font-size:17px;color:#24372E;margin:0 0 20px;\">\nDear <strong>{{ $json['Full Name'] }}</strong>,\n</p>\n\n<p style=\"font-size:15px;line-height:1.8;color:#58665D;\">\nThank you for taking the time to share your experience with us.\nWe truly appreciate your feedback and the trust you place in our restaurant.\n</p>\n\n<p style=\"font-size:15px;line-height:1.8;color:#58665D;\">\nYour opinion helps us improve our food quality, service, and overall dining experience.\nEvery response makes a difference.\n</p>\n\n<!-- HIGHLIGHT -->\n<table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\"\nstyle=\"background:#F4F5F0;border-left:4px solid #DDBB7B;margin:25px 0;\">\n<tr>\n<td style=\"padding:20px;\">\n\n<p style=\"font-size:15px;font-weight:bold;color:#17382F;margin:0 0 8px;\">\nYour feedback matters.\n</p>\n\n<p style=\"font-size:13px;line-height:1.7;color:#68756C;margin:0;\">\nWe are committed to making every visit better, and your feedback is an important part of that journey.\n</p>\n\n</td>\n</tr>\n</table>\n\n<p style=\"font-size:15px;line-height:1.8;color:#58665D;\">\nWe look forward to welcoming you again soon!\n</p>\n\n<p style=\"font-size:15px;color:#24372E;line-height:1.8;margin-top:30px;\">\nWarm regards,<br>\n<strong style=\"color:#17382F;\">Restaurant Management Team</strong>\n</p>\n\n</td>\n</tr>\n\n<!-- FOOTER -->\n<tr>\n<td align=\"center\"\nstyle=\"background:#17382F;padding:25px 20px;\">\n\n<p style=\"font-size:13px;color:#DDBB7B;margin:0 0 8px;\">\nTHANK YOU FOR CHOOSING US\n</p>\n\n<p style=\"font-size:12px;color:#D2DED5;margin:0;\">\nYour feedback makes us better.\n</p>\n\n</td>\n</tr>\n\n</table>\n\n</td>\n</tr>\n</table>\n\n</body>\n</html>\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        880,
+        0
+      ],
+      "id": "feedback-thanks-id",
+      "name": "Feedback Thanks",
+      "webhookId": "REPLACE_WITH_WEBHOOK_ID",
+      "retryOnFail": true,
+      "credentials": {
+        "smtp": {
+          "id": "REPLACE_SMTP_CREDENTIAL_ID",
+          "name": "SMTP account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $(\"Webhook\").item.json.body ?? {};\n\nconst name = String(data.customerName ?? \"\").trim();\nconst email = String(data.customerEmail ?? \"\").trim();\n\nif (!name) {\n  throw new Error(\"Customer Name is required.\");\n}\n\nconst emailRegex = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;\nif (!emailRegex.test(email)) {\n  throw new Error(\"Invalid or missing Customer Email.\");\n}\n\nconst answers = {};\nfor (let i = 1; i <= 10; i++) {\n  const answer = String(data[`q${i}`] ?? \"\").trim().toLowerCase();\n  if (answer !== \"yes\" && answer !== \"no\") {\n    throw new Error(`Q${i} is missing or invalid.`);\n  }\n  answers[`Q${i}`] = answer === \"yes\" ? \"Yes\" : \"No\";\n}\n\nfunction formatDateTimeCairo(inputDate) {\n  const d = inputDate ? new Date(inputDate) : new Date();\n  const validDate = isNaN(d.getTime()) ? new Date() : d;\n  return validDate.toLocaleString(\"sv-SE\", { timeZone: \"Africa/Cairo\" });\n}\n\nreturn {\n  json: {\n    \"Full Name\": name,\n    \"Email\": email,\n    ...answers,\n    \"Submitted At\": formatDateTimeCairo(data.submittedAt),\n    \"validationStatus\": \"Valid\"\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        464,
+        0
+      ],
+      "id": "validate-data-id",
+      "name": "Validate Data"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const data = $(\"Webhook\").item.json.body;\n\nif (!data) {\n  throw new Error(\"Webhook body not found.\");\n}\n\nconst questionLabels = {\n  q1: \"Food Quality\",\n  q2: \"Food Freshness\",\n  q3: \"Menu Variety\",\n  q4: \"Staff Friendliness & Professionalism\",\n  q5: \"Service Speed\",\n  q6: \"Cleanliness\",\n  q7: \"Atmosphere\",\n  q8: \"Pricing Value\",\n  q9: \"Special Requests\",\n  q10: \"Recommendation\"\n};\n\nfunction formatDateTimeCairo(inputDate) {\n  const d = inputDate ? new Date(inputDate) : new Date();\n  const validDate = isNaN(d.getTime()) ? new Date() : d;\n  return validDate.toLocaleString(\"sv-SE\", { timeZone: \"Africa/Cairo\" });\n}\n\nlet totalScore = 0;\nconst areasToImprove = [];\nconst result = {};\n\nfor (let i = 1; i <= 10; i++) {\n  const key = `q${i}`;\n  const answer = String(data[key] ?? \"\").trim().toLowerCase();\n\n  if (answer !== \"yes\" && answer !== \"no\") {\n    throw new Error(`Invalid ${key}: ${answer}`);\n  }\n\n  const isYes = answer === \"yes\";\n  const score = isYes ? 1 : 0;\n\n  result[`Q${i}`] = isYes ? \"Yes\" : \"No\";\n  result[`Q${i} Score`] = score;\n  totalScore += score;\n\n  if (!isYes) {\n    areasToImprove.push(questionLabels[key]);\n  }\n}\n\nresult[\"Full Name\"] = String(data.customerName ?? \"\").trim();\nresult[\"Email\"] = String(data.customerEmail ?? \"\").trim();\nresult[\"Total Score\"] = totalScore;\nresult[\"Feedback Type\"] = totalScore > 5 ? \"Positive Feedback\" : \"Negative Feedback\";\nresult[\"Areas to Improve\"] = areasToImprove.length ? areasToImprove.join(\", \") : \"None\";\nresult[\"Submitted At\"] = formatDateTimeCairo(data.submittedAt);\n\nreturn { json: result };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        688,
+        0
+      ],
+      "id": "calculate-score-id",
+      "name": "Calculate Score"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "score-gt-5-cond",
+              "leftValue": "={{ $('Calculate Score').item.json['Total Score'] }}",
+              "rightValue": 5,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1328,
+        0
+      ],
+      "id": "if-score-id",
+      "name": "IF – Score"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Feedback"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Full Name": "={{ $('Calculate Score').item.json['Full Name'] }}",
+            "Email": "={{ $('Calculate Score').item.json.Email }}",
+            "Q1": "={{ $('Calculate Score').item.json['Q1 Score'] }}",
+            "Q2": "={{ $('Calculate Score').item.json['Q2 Score'] }}",
+            "Q3": "={{ $('Calculate Score').item.json['Q3 Score'] }}",
+            "Q4": "={{ $('Calculate Score').item.json['Q4 Score'] }}",
+            "Q5": "={{ $('Calculate Score').item.json['Q5 Score'] }}",
+            "Q6": "={{ $('Calculate Score').item.json['Q6 Score'] }}",
+            "Q7": "={{ $('Calculate Score').item.json['Q7 Score'] }}",
+            "Q8": "={{ $('Calculate Score').item.json['Q8 Score'] }}",
+            "Q9": "={{ $('Calculate Score').item.json['Q9 Score'] }}",
+            "Q10": "={{ $('Calculate Score').item.json.Q10 }}",
+            "Feedback Type": "={{ $('Calculate Score').item.json['Feedback Type'] }}",
+            "Total Score": "={{ $('Calculate Score').item.json['Total Score'] }}",
+            "Area To Improve": "={{ $('Calculate Score').item.json['Areas to Improve'] }}",
+            "Submitted at": "={{ $('Calculate Score').item.json['Submitted At'] }}"
+          },
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1088,
+        0
+      ],
+      "id": "google-sheets-save-id",
+      "name": "Google Sheets – Save Feedback",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_GSHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        1568,
+        224
+      ],
+      "id": "groq-chat-model-id",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "REPLACE_GROQ_CREDENTIAL_ID",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fromEmail": "noreply@example.com",
+        "toEmail": "=management@example.com",
+        "subject": "Negative Restaurant Feedback",
+        "html": "==<!DOCTYPE html>\n<html lang=\"en\">\n<body style=\"margin:0;padding:25px;background:#f4f6f4;font-family:Arial,sans-serif;\">\n\n<table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"border-collapse:collapse;\">\n<tr>\n<td align=\"center\">\n\n<table width=\"600\" style=\"max-width:600px;width:100%;background:#ffffff;border-radius:12px;overflow:hidden;border-collapse:collapse;\">\n\n<!-- Header -->\n<tr>\n<td align=\"center\" style=\"background:#542b28;padding:30px;\">\n<h1 style=\"color:#f0c46a;margin:0;\">Negative Feedback</h1>\n<p style=\"color:#ffffff;margin:6px 0 0;\">Customer Experience &amp; AI Analysis Report</p>\n</td>\n</tr>\n\n<!-- Main Content -->\n<tr>\n<td style=\"padding:30px;color:#333333;\">\n\n<h2 style=\"color:#542b28;margin-top:0;\">Hello Management Team,</h2>\n\n<p style=\"line-height:1.7;\">\nA customer has submitted negative feedback about the restaurant.\nOur AI analysis system has reviewed the survey responses and generated\nthe following report to help management identify areas requiring attention.\n</p>\n\n<!-- Customer Information -->\n<h3 style=\"color:#542b28;\">Customer Information</h3>\n\n<table width=\"100%\" cellpadding=\"12\" style=\"background:#faf3f2;border-radius:8px;border-collapse:collapse;\">\n<tr>\n<td>Customer Name</td>\n<td><strong>{{ $('Calculate Score').item.json['Full Name'] }}</strong></td>\n</tr>\n<tr>\n<td>Email</td>\n<td>{{ $('Calculate Score').item.json.Email }}</td>\n</tr>\n<tr>\n<td>Submitted At</td>\n<td>{{ $('Calculate Score').item.json['Submitted At'] }}</td>\n</tr>\n<tr>\n<td>Areas to Improve</td>\n<td><strong>{{ $('Calculate Score').item.json['Areas to Improve'] }}</strong></td>\n</tr>\n</table>\n\n<!-- Score -->\n<div style=\"background:#fcebea;padding:22px;margin:22px 0;text-align:center;border-radius:8px;\">\n<p style=\"color:#a33c35;margin:0;\">TOTAL SCORE</p>\n<h1 style=\"font-size:42px;color:#a33c35;margin:8px 0;\">\n{{ $('Calculate Score').item.json['Total Score'] }}/10\n</h1>\n<strong style=\"color:#a33c35;\">Negative Feedback</strong>\n</div>\n\n<!-- AI Analysis -->\n<h3 style=\"color:#542b28;\">AI Analysis Report</h3>\n\n<div style=\"background:#faf3f2;padding:20px;border-left:4px solid #542b28;border-radius:6px;line-height:1.8;white-space:pre-wrap;\">\n{{ $json.text.replace(/\\*\\*(.*?)\\*\\*/g, '<strong>$1</strong>') }}\n</div>\n\n<!-- Recommended Action -->\n<h3 style=\"color:#542b28;margin-top:25px;\">Management Follow-up</h3>\n\n<p style=\"line-height:1.7;\">\nPlease review the AI-generated findings, investigate the identified\nservice issues, and assign the necessary corrective actions to the\nresponsible teams.\n</p>\n\n<p style=\"line-height:1.7;\">\nYour prompt attention to this feedback is important to improving\nfood quality, service standards, and overall customer satisfaction.\n</p>\n\n<p style=\"margin-bottom:0;\">\nBest Regards,<br>\n<strong style=\"color:#542b28;\">Automated Feedback System</strong>\n</p>\n\n</td>\n</tr>\n\n<!-- Footer -->\n<tr>\n<td align=\"center\" style=\"background:#542b28;padding:18px;color:#ffffff;font-size:12px;\">\nRestaurant Feedback Automation | AI-Powered Customer Experience Monitoring\n</td>\n</tr>\n\n</table>\n\n</td>\n</tr>\n</table>\n\n</body>\n</html>",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1936,
+        16
+      ],
+      "id": "negative-admin-email-id",
+      "name": "Negative Admin Email",
+      "webhookId": "REPLACE_WITH_WEBHOOK_ID",
+      "retryOnFail": true,
+      "credentials": {
+        "smtp": {
+          "id": "REPLACE_SMTP_CREDENTIAL_ID",
+          "name": "SMTP account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "==ROLE:\nYou are a Senior Restaurant Customer Experience and Quality Analyst.\n\nOBJECTIVE:\nAnalyze customer survey responses and produce a concise, factual management report for negative feedback.\n\nTOTAL SCORE:\n{{ $('Calculate Score').item.json['Total Score'] }}/10\n\nIDENTIFIED WEAK AREAS (NO ANSWERS):\n{{ $('Calculate Score').item.json['Areas to Improve'] }}\n\nSURVEY QUESTIONS AND ANSWERS:\nQ1. Was the quality of the food excellent? {{ $('Calculate Score').item.json.Q1 }}\nQ2. Was the food served hot and fresh? {{ $('Calculate Score').item.json.Q2 }}\nQ3. Did the menu offer a good variety of options? {{ $('Calculate Score').item.json.Q3 }}\nQ4. Was the staff friendly and professional? {{ $('Calculate Score').item.json.Q4 }}\nQ5. Was the service speed satisfactory? {{ $('Calculate Score').item.json.Q5 }}\nQ6. Was the restaurant clean and well-maintained? {{ $('Calculate Score').item.json.Q6 }}\nQ7. Was the overall atmosphere comfortable? {{ $('Calculate Score').item.json.Q7 }}\nQ8. Were the prices reasonable for the food and service provided? {{ $('Calculate Score').item.json.Q8 }}\nQ9. Were special requests or extra orders handled smoothly? {{ $('Calculate Score').item.json.Q9 }}\nQ10. Would you recommend this restaurant to a friend? {{ $('Calculate Score').item.json.Q10 }}\n\nANALYSIS RULES:\n1. YES means a positive response; NO means an area requiring attention.\n2. Never invent complaints, root causes, incidents, or operational details not supported by the answers.\n3. A low total score does not mean every aspect failed; preserve positive (YES) items accurately.\n4. Every recommended action must directly address one or more NO items.\n5. Do not include customer names, emails, or personal identifiers.\n6. Stay strictly within 180 words and return only the report.\n\nREQUIRED OUTPUT:\nOVERALL ASSESSMENT\n- Maximum 2 concise sentences summarizing the score and overall experience.\n\nPOSITIVE POINTS\n- List only YES questions as short bullet points.\n\nAREAS REQUIRING ATTENTION\n- List only NO questions numbered 1, 2, 3... using their exact meaning.\n\nRECOMMENDED MANAGEMENT ACTIONS\n- Up to 4 concise, practical actions directly tied to the NO items.\n\nPRIORITY\n- High, Medium, or Low — followed by one short sentence explaining why.",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1568,
+        16
+      ],
+      "id": "ai-analysis-id",
+      "name": "AI Analysis"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        192,
+        400
+      ],
+      "id": "error-trigger-id",
+      "name": "Error Trigger"
+    },
+    {
+      "parameters": {
+        "chatId": "REPLACE_TELEGRAM_CHAT_ID",
+        "text": "=🚨 *Workflow Error Alert*\n\n*Workflow:* Automated Restaurant Feedback & AI Triage System\n*Failed Node:* {{ $json.execution.lastNodeExecuted }}\n*Error:* {{ $json.execution.error.message }}\n*URL:* {{ $json.execution.url }}\n*Execution ID:* {{ $json.execution.id }}\n*Time:* {{ $now.setZone('Africa/Cairo').toFormat('yyyy-MM-dd HH:mm:ss') }}\n\nPlease check the execution logs in n8n to resolve the issue.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        496,
+        400
+      ],
+      "id": "error-message-id",
+      "name": "Error Message",
+      "webhookId": "REPLACE_WITH_WEBHOOK_ID",
+      "credentials": {
+        "telegramApi": {
+          "id": "REPLACE_TELEGRAM_CREDENTIAL_ID",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fromEmail": "noreply@example.com",
+        "toEmail": "=management@example.com",
+        "subject": "Positive Customer Feedback — Restaurant Experience Report",
+        "html": "==<!DOCTYPE html>\n<html lang=\"en\">\n<body style=\"margin:0;padding:25px;background:#f4f6f4;font-family:Arial,sans-serif;\">\n<table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"border-collapse:collapse;\">\n<tr><td align=\"center\">\n<table width=\"600\" style=\"max-width:600px;width:100%;background:#ffffff;border-radius:12px;overflow:hidden;border-collapse:collapse;\">\n<tr><td align=\"center\" style=\"background:#123c32;padding:30px;\">\n<h1 style=\"color:#d9b45b;margin:0;\">Positive Feedback</h1>\n<p style=\"color:#ffffff;margin:6px 0 0;\">Customer Experience Report</p>\n</td></tr>\n<tr><td style=\"padding:30px;color:#333333;\">\n<h2 style=\"margin-top:0;\">Hello Management Team,</h2>\n<p>A customer has submitted positive feedback about the restaurant.</p>\n<table width=\"100%\" cellpadding=\"12\" style=\"background:#f4f8f5;border-radius:8px;border-collapse:collapse;\">\n<tr><td>Customer Name</td><td><strong>{{ $('Calculate Score').item.json['Full Name'] }}</strong></td></tr>\n<tr><td>Email</td><td>{{ $('Calculate Score').item.json.Email }}</td></tr>\n<tr><td>Submitted At</td><td>{{ $('Calculate Score').item.json['Submitted At'] }}</td></tr>\n<tr><td>Areas to Improve</td><td>{{ $('Calculate Score').item.json['Areas to Improve'] }}</td></tr>\n</table>\n<div style=\"background:#e8f5ec;padding:22px;margin:22px 0;text-align:center;border-radius:8px;\">\n<p style=\"color:#267443;margin:0;\">TOTAL SCORE</p>\n<h1 style=\"font-size:42px;color:#267443;margin:8px 0;\">{{ $('Calculate Score').item.json['Total Score'] }}/10</h1>\n<strong style=\"color:#267443;\">Positive Feedback</strong>\n</div>\n<p>Please review any items listed under <strong>Areas to Improve</strong> to turn good visits into 10/10 experiences.</p>\n<p style=\"margin-bottom:0;\">Best Regards,<br><strong>Automated Feedback System</strong></p>\n</td></tr>\n<tr><td align=\"center\" style=\"background:#123c32;padding:18px;color:#ffffff;font-size:12px;\">\nRestaurant Feedback Automation\n</td></tr>\n</table>\n</td></tr>\n</table>\n</body>\n</html>",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1744,
+        -256
+      ],
+      "id": "positive-admin-email-id",
+      "name": "Positive Admin Email",
+      "webhookId": "REPLACE_WITH_WEBHOOK_ID",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "smtp": {
+          "id": "REPLACE_SMTP_CREDENTIAL_ID",
+          "name": "SMTP account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "score-eq-10-cond",
+              "leftValue": "={{ $json['Total Score'] }}",
+              "rightValue": 10,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1440,
+        -304
+      ],
+      "id": "score-eq-10-id",
+      "name": "Score = 10"
+    },
+    {
+      "parameters": {
+        "fromEmail": "noreply@example.com",
+        "toEmail": "=management@example.com",
+        "subject": "10/10 Perfect Customer Feedback — Restaurant Experience Report",
+        "html": "==<!DOCTYPE html>\n<html lang=\"en\">\n<body style=\"margin:0;padding:25px;background:#f4f6f4;font-family:Arial,sans-serif;\">\n<table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"border-collapse:collapse;\">\n<tr><td align=\"center\">\n<table width=\"600\" style=\"max-width:600px;width:100%;background:#ffffff;border-radius:12px;overflow:hidden;border-collapse:collapse;\">\n<tr><td align=\"center\" style=\"background:#123c32;padding:30px;\">\n<h1 style=\"color:#d9b45b;margin:0;\">Perfect Score Feedback</h1>\n<p style=\"color:#ffffff;margin:6px 0 0;\">10/10 Customer Experience Report</p>\n</td></tr>\n<tr><td style=\"padding:30px;color:#333333;\">\n<h2 style=\"margin-top:0;\">Hello Management Team,</h2>\n<p>A customer rated every aspect of their visit positively with a full score.</p>\n<table width=\"100%\" cellpadding=\"12\" style=\"background:#f4f8f5;border-radius:8px;border-collapse:collapse;\">\n<tr><td>Customer Name</td><td><strong>{{ $('Calculate Score').item.json['Full Name'] }}</strong></td></tr>\n<tr><td>Email</td><td>{{ $('Calculate Score').item.json.Email }}</td></tr>\n<tr><td>Submitted At</td><td>{{ $('Calculate Score').item.json['Submitted At'] }}</td></tr>\n</table>\n<div style=\"background:#e8f5ec;padding:22px;margin:22px 0;text-align:center;border-radius:8px;\">\n<p style=\"color:#267443;margin:0;\">TOTAL SCORE</p>\n<h1 style=\"font-size:42px;color:#267443;margin:8px 0;\">{{ $('Calculate Score').item.json['Total Score'] }}/10</h1>\n<strong style=\"color:#267443;\">Outstanding Experience (All Criteria Met)</strong>\n</div>\n<p>Great work across food quality, service, and hospitality—keep up this benchmark.</p>\n<p style=\"margin-bottom:0;\">Best Regards,<br><strong>Automated Feedback System</strong></p>\n</td></tr>\n<tr><td align=\"center\" style=\"background:#123c32;padding:18px;color:#ffffff;font-size:12px;\">\nRestaurant Feedback Automation\n</td></tr>\n</table>\n</td></tr>\n</table>\n</body>\n</html>",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1712,
+        -480
+      ],
+      "id": "positive-admin-10-id",
+      "name": "Positive Admin Email (10/10)",
+      "webhookId": "REPLACE_WITH_WEBHOOK_ID",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "smtp": {
+          "id": "REPLACE_SMTP_CREDENTIAL_ID",
+          "name": "SMTP account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Validate Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Feedback Thanks": {
+      "main": [
+        [
+          {
+            "node": "Google Sheets – Save Feedback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Data": {
+      "main": [
+        [
+          {
+            "node": "Calculate Score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculate Score": {
+      "main": [
+        [
+          {
+            "node": "Feedback Thanks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF – Score": {
+      "main": [
+        [
+          {
+            "node": "Score = 10",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AI Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Sheets – Save Feedback": {
+      "main": [
+        [
+          {
+            "node": "IF – Score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Analysis",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Analysis": {
+      "main": [
+        [
+          {
+            "node": "Negative Admin Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Error Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score = 10": {
+      "main": [
+        [
+          {
+            "node": "Positive Admin Email (10/10)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Positive Admin Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "REPLACE_WITH_VERSION_ID",
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "instanceId": "REPLACE_WITH_INSTANCE_ID"
+  },
+  "nodeGroups": [],
+  "id": "REPLACE_WITH_WORKFLOW_ID",
+  "tags": []
+}
